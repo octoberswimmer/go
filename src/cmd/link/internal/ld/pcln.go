@@ -1010,6 +1010,17 @@ const (
 func (ctxt *Link) findfunctab(state *pclntab, container loader.Bitmap) {
 	ldr := ctxt.loader
 
+	if ctxt.IsWasm() && ctxt.Arch.PtrSize == 8 {
+		// On GOARCH=wasm a PC is its function index << 16, so a bucket
+		// table over that space costs 320 bytes per function. findfunc
+		// indexes ftab instead.
+		state.findfunctab = ctxt.createGeneratorSymbol("runtime.findfunctab", 0, sym.SPCLNTAB, 0, func(*Link, loader.Sym) {})
+		ldr.SetSymAlign(state.findfunctab, 4)
+		ldr.SetAttrReachable(state.findfunctab, true)
+		ldr.SetAttrLocal(state.findfunctab, true)
+		return
+	}
+
 	// find min and max address
 	min := ldr.SymValue(ctxt.Textp[0])
 	lastp := ctxt.Textp[len(ctxt.Textp)-1]
